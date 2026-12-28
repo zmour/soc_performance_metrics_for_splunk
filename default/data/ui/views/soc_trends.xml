@@ -1,0 +1,145 @@
+<dashboard version="2" theme="dark">
+  <label>Trends</label>
+  <description>Daily summary kept in the soc_daily_metrics lookup (filled every night).</description>
+  <definition><![CDATA[
+{
+  "title": "Trends",
+  "description": "Daily summary kept in the soc_daily_metrics lookup (filled every night).",
+  "dataSources": {
+    "ds_1": {
+      "type": "ds.search",
+      "options": {
+        "query": "| inputlookup soc_daily_metrics.csv | eval _time=strptime(day,\"%Y-%m-%d\") | sort 0 _time | timechart span=1d max(median_tta_min) as MTTA_min max(median_ttr_h) as MTTR_h"
+      },
+      "name": "ds_1"
+    },
+    "ds_2": {
+      "type": "ds.search",
+      "options": {
+        "query": "| inputlookup soc_daily_metrics.csv | eval _time=strptime(day,\"%Y-%m-%d\") | sort 0 _time | timechart span=1d max(ack_sla_pct) as acknowledge max(resolve_sla_pct) as resolve"
+      },
+      "name": "ds_2"
+    },
+    "ds_3": {
+      "type": "ds.search",
+      "options": {
+        "query": "| inputlookup soc_daily_metrics.csv | eval _time=strptime(day,\"%Y-%m-%d\") | sort 0 _time | timechart span=1d max(findings) as findings max(closed) as closed"
+      },
+      "name": "ds_3"
+    },
+    "ds_4": {
+      "type": "ds.search",
+      "options": {
+        "query": "| inputlookup soc_daily_metrics.csv | eval _time=strptime(day,\"%Y-%m-%d\") | sort 0 _time | timechart span=1d max(false_positive_pct) as false_positive_pct"
+      },
+      "name": "ds_4"
+    }
+  },
+  "visualizations": {
+    "viz_1": {
+      "type": "splunk.line",
+      "options": {},
+      "title": "Median time to acknowledge (min) and resolve (h)",
+      "dataSources": {
+        "primary": "ds_1"
+      }
+    },
+    "viz_2": {
+      "type": "splunk.line",
+      "options": {},
+      "title": "SLA compliance (%)",
+      "dataSources": {
+        "primary": "ds_2"
+      }
+    },
+    "viz_3": {
+      "type": "splunk.column",
+      "options": {},
+      "title": "Findings and closures per day",
+      "dataSources": {
+        "primary": "ds_3"
+      }
+    },
+    "viz_4": {
+      "type": "splunk.line",
+      "options": {},
+      "title": "False positive rate (%)",
+      "dataSources": {
+        "primary": "ds_4"
+      }
+    }
+  },
+  "inputs": {
+    "input_time": {
+      "type": "input.timerange",
+      "title": "Time range",
+      "options": {
+        "token": "global_time",
+        "defaultValue": "-90d@d,now"
+      }
+    }
+  },
+  "layout": {
+    "type": "grid",
+    "options": {
+      "width": 1440
+    },
+    "structure": [
+      {
+        "item": "viz_1",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 0,
+          "w": 720,
+          "h": 330
+        }
+      },
+      {
+        "item": "viz_2",
+        "type": "block",
+        "position": {
+          "x": 720,
+          "y": 0,
+          "w": 720,
+          "h": 330
+        }
+      },
+      {
+        "item": "viz_3",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 330,
+          "w": 720,
+          "h": 330
+        }
+      },
+      {
+        "item": "viz_4",
+        "type": "block",
+        "position": {
+          "x": 720,
+          "y": 330,
+          "w": 720,
+          "h": 330
+        }
+      }
+    ],
+    "globalInputs": [
+      "input_time"
+    ]
+  },
+  "defaults": {
+    "dataSources": {
+      "ds.search": {
+        "options": {
+          "queryParameters": {}
+        }
+      }
+    }
+  }
+}
+]]></definition>
+  <meta type="hiddenElements"><![CDATA[{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}]]></meta>
+</dashboard>

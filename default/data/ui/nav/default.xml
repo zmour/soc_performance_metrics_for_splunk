@@ -1,0 +1,6 @@
+<nav search_view="search" color="#22223B">
+  <view name="soc_performance" default="true" />
+  <view name="soc_tuning" />
+  <view name="soc_trends" />
+  <view name="search" />
+</nav>

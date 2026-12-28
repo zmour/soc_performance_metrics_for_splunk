@@ -1,0 +1,151 @@
+<dashboard version="2" theme="dark">
+  <label>Detection tuning</label>
+  <description>Noisy detections, false positives and slow ones: what to tune first.</description>
+  <definition><![CDATA[
+{
+  "title": "Detection tuning",
+  "description": "Noisy detections, false positives and slow ones: what to tune first.",
+  "dataSources": {
+    "ds_1": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | stats count as findings avg(false_positive) as fp_rate median(ttr_h) as median_ttr_h sum(eval(if(in(urgency, \"critical\", \"high\"),1,0))) as high_or_critical by detection | eval fp_pct=round(fp_rate*100,1), analyst_hours=round(findings*coalesce(median_ttr_h,0),1), tuning_score=round(findings*(0.5+fp_rate),1) | sort - tuning_score | table detection findings fp_pct high_or_critical median_ttr_h analyst_hours tuning_score",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_1"
+    },
+    "ds_2": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | stats count by disposition",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_2"
+    },
+    "ds_3": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | top limit=10 detection",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_3"
+    }
+  },
+  "visualizations": {
+    "viz_1": {
+      "type": "splunk.table",
+      "options": {
+        "count": 15
+      },
+      "title": "Detections ranked by tuning value",
+      "dataSources": {
+        "primary": "ds_1"
+      }
+    },
+    "viz_2": {
+      "type": "splunk.pie",
+      "options": {},
+      "title": "Dispositions",
+      "dataSources": {
+        "primary": "ds_2"
+      }
+    },
+    "viz_3": {
+      "type": "splunk.bar",
+      "options": {},
+      "title": "Top 10 detections by volume",
+      "dataSources": {
+        "primary": "ds_3"
+      }
+    },
+    "viz_4": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "tuning_score = findings x (0.5 + false-positive rate): high volume and high false-positive detections first. False positives come from the ES 8 disposition (or a status/disposition label containing 'false').",
+        "fontColor": "#E1E6EB"
+      }
+    }
+  },
+  "inputs": {
+    "input_time": {
+      "type": "input.timerange",
+      "title": "Time range",
+      "options": {
+        "token": "global_time",
+        "defaultValue": "-30d@d,now"
+      }
+    }
+  },
+  "layout": {
+    "type": "grid",
+    "options": {
+      "width": 1440
+    },
+    "structure": [
+      {
+        "item": "viz_1",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 450
+        }
+      },
+      {
+        "item": "viz_2",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 450,
+          "w": 720,
+          "h": 330
+        }
+      },
+      {
+        "item": "viz_3",
+        "type": "block",
+        "position": {
+          "x": 720,
+          "y": 450,
+          "w": 720,
+          "h": 330
+        }
+      },
+      {
+        "item": "viz_4",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 780,
+          "w": 1440,
+          "h": 90
+        }
+      }
+    ],
+    "globalInputs": [
+      "input_time"
+    ]
+  },
+  "defaults": {
+    "dataSources": {
+      "ds.search": {
+        "options": {
+          "queryParameters": {}
+        }
+      }
+    }
+  }
+}
+]]></definition>
+  <meta type="hiddenElements"><![CDATA[{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}]]></meta>
+</dashboard>

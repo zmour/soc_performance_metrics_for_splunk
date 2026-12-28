@@ -1,0 +1,6 @@
+urgency,ack_minutes,resolve_hours
+critical,15,4
+high,30,24
+medium,120,72
+low,480,168
+informational,1440,336

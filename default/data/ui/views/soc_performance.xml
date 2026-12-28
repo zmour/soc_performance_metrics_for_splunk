@@ -1,0 +1,440 @@
+<dashboard version="2" theme="dark">
+  <label>SOC performance</label>
+  <description>Time to acknowledge and resolve, SLA compliance, backlog and workload (Enterprise Security findings).</description>
+  <definition><![CDATA[
+{
+  "title": "SOC performance",
+  "description": "Time to acknowledge and resolve, SLA compliance, backlog and workload (Enterprise Security findings).",
+  "dataSources": {
+    "ds_1": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | search urgency=\"$urg$\" | stats count",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_1"
+    },
+    "ds_2": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | search urgency=\"$urg$\" | stats median(tta_min) as v | eval v=round(v,1)",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_2"
+    },
+    "ds_3": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | search urgency=\"$urg$\" | stats median(ttr_h) as v | eval v=round(v,1)",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_3"
+    },
+    "ds_4": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | search urgency=\"$urg$\" | stats avg(eval(1-ack_breach)) as v | eval v=round(v*100,1)",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_4"
+    },
+    "ds_5": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | search urgency=\"$urg$\" | stats avg(eval(1-resolve_breach)) as v | eval v=round(v*100,1)",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_5"
+    },
+    "ds_6": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | search urgency=\"$urg$\" | stats sum(is_open)",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_6"
+    },
+    "ds_7": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | search urgency=\"$urg$\" | timechart span=1d count by urgency",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_7"
+    },
+    "ds_8": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | search urgency=\"$urg$\" | stats avg(eval(1-ack_breach)) as ack avg(eval(1-resolve_breach)) as resolve by urgency | eval ack=round(ack*100,1), resolve=round(resolve*100,1)",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_8"
+    },
+    "ds_9": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | search urgency=\"$urg$\" | where owner!=\"unassigned\" | stats count as assigned sum(is_open) as open median(tta_min) as median_tta_min median(ttr_h) as median_ttr_h sum(resolve_breach) as resolve_breaches by owner | sort - assigned",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_9"
+    },
+    "ds_10": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | search urgency=\"$urg$\" | where is_open=1 AND resolve_breach=1 | table created detection urgency owner age_h resolve_hours | eval created=strftime(created,\"%Y-%m-%d %H:%M\") | sort - age_h",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_10"
+    },
+    "ds_11": {
+      "type": "ds.search",
+      "options": {
+        "query": "| `soc_lifecycle` | search urgency=\"$urg$\" | where is_open=1 | eval bucket=case(age_h<4,\"<4h\", age_h<24,\"4-24h\", age_h<72,\"1-3d\", age_h<168,\"3-7d\", true(),\">7d\") | stats count by bucket urgency | xyseries bucket urgency count",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      },
+      "name": "ds_11"
+    }
+  },
+  "visualizations": {
+    "viz_1": {
+      "type": "splunk.singlevalue",
+      "options": {
+        "majorFontSize": 44,
+        "sparklineDisplay": "off",
+        "trendDisplay": "off"
+      },
+      "title": "Findings",
+      "dataSources": {
+        "primary": "ds_1"
+      }
+    },
+    "viz_2": {
+      "type": "splunk.singlevalue",
+      "options": {
+        "majorFontSize": 44,
+        "sparklineDisplay": "off",
+        "trendDisplay": "off",
+        "majorColor": "#9A8C98",
+        "unit": "min"
+      },
+      "title": "Median time to acknowledge",
+      "dataSources": {
+        "primary": "ds_2"
+      }
+    },
+    "viz_3": {
+      "type": "splunk.singlevalue",
+      "options": {
+        "majorFontSize": 44,
+        "sparklineDisplay": "off",
+        "trendDisplay": "off",
+        "majorColor": "#9A8C98",
+        "unit": "h"
+      },
+      "title": "Median time to resolve",
+      "dataSources": {
+        "primary": "ds_3"
+      }
+    },
+    "viz_4": {
+      "type": "splunk.singlevalue",
+      "options": {
+        "majorFontSize": 44,
+        "sparklineDisplay": "off",
+        "trendDisplay": "off",
+        "majorColor": "#2EA76F",
+        "unit": "%"
+      },
+      "title": "Acknowledged within SLA",
+      "dataSources": {
+        "primary": "ds_4"
+      }
+    },
+    "viz_5": {
+      "type": "splunk.singlevalue",
+      "options": {
+        "majorFontSize": 44,
+        "sparklineDisplay": "off",
+        "trendDisplay": "off",
+        "majorColor": "#2EA76F",
+        "unit": "%"
+      },
+      "title": "Resolved within SLA",
+      "dataSources": {
+        "primary": "ds_5"
+      }
+    },
+    "viz_6": {
+      "type": "splunk.singlevalue",
+      "options": {
+        "majorFontSize": 44,
+        "sparklineDisplay": "off",
+        "trendDisplay": "off",
+        "majorColor": "#E84A5F"
+      },
+      "title": "Open backlog",
+      "dataSources": {
+        "primary": "ds_6"
+      }
+    },
+    "viz_7": {
+      "type": "splunk.column",
+      "options": {
+        "stackMode": "stacked"
+      },
+      "title": "Findings per day by urgency",
+      "dataSources": {
+        "primary": "ds_7"
+      }
+    },
+    "viz_8": {
+      "type": "splunk.bar",
+      "options": {},
+      "title": "SLA compliance by urgency (%)",
+      "dataSources": {
+        "primary": "ds_8"
+      }
+    },
+    "viz_9": {
+      "type": "splunk.table",
+      "options": {
+        "count": 10
+      },
+      "title": "Analyst workload",
+      "dataSources": {
+        "primary": "ds_9"
+      }
+    },
+    "viz_10": {
+      "type": "splunk.table",
+      "options": {
+        "count": 10
+      },
+      "title": "Open findings past their resolve SLA",
+      "dataSources": {
+        "primary": "ds_10"
+      }
+    },
+    "viz_11": {
+      "type": "splunk.column",
+      "options": {
+        "stackMode": "stacked"
+      },
+      "title": "Backlog age (open findings)",
+      "dataSources": {
+        "primary": "ds_11"
+      }
+    }
+  },
+  "inputs": {
+    "input_time": {
+      "type": "input.timerange",
+      "title": "Time range",
+      "options": {
+        "token": "global_time",
+        "defaultValue": "-30d@d,now"
+      }
+    },
+    "input_urg": {
+      "type": "input.dropdown",
+      "title": "Urgency",
+      "options": {
+        "token": "urg",
+        "defaultValue": "*",
+        "items": [
+          {
+            "label": "All",
+            "value": "*"
+          },
+          {
+            "label": "Critical",
+            "value": "critical"
+          },
+          {
+            "label": "High",
+            "value": "high"
+          },
+          {
+            "label": "Medium",
+            "value": "medium"
+          },
+          {
+            "label": "Low",
+            "value": "low"
+          },
+          {
+            "label": "Informational",
+            "value": "informational"
+          }
+        ]
+      }
+    }
+  },
+  "layout": {
+    "type": "grid",
+    "options": {
+      "width": 1440
+    },
+    "structure": [
+      {
+        "item": "viz_1",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 0,
+          "w": 240,
+          "h": 150
+        }
+      },
+      {
+        "item": "viz_2",
+        "type": "block",
+        "position": {
+          "x": 240,
+          "y": 0,
+          "w": 240,
+          "h": 150
+        }
+      },
+      {
+        "item": "viz_3",
+        "type": "block",
+        "position": {
+          "x": 480,
+          "y": 0,
+          "w": 240,
+          "h": 150
+        }
+      },
+      {
+        "item": "viz_4",
+        "type": "block",
+        "position": {
+          "x": 720,
+          "y": 0,
+          "w": 240,
+          "h": 150
+        }
+      },
+      {
+        "item": "viz_5",
+        "type": "block",
+        "position": {
+          "x": 960,
+          "y": 0,
+          "w": 240,
+          "h": 150
+        }
+      },
+      {
+        "item": "viz_6",
+        "type": "block",
+        "position": {
+          "x": 1200,
+          "y": 0,
+          "w": 240,
+          "h": 150
+        }
+      },
+      {
+        "item": "viz_7",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 150,
+          "w": 960,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_8",
+        "type": "block",
+        "position": {
+          "x": 960,
+          "y": 150,
+          "w": 480,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_9",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 470,
+          "w": 720,
+          "h": 380
+        }
+      },
+      {
+        "item": "viz_10",
+        "type": "block",
+        "position": {
+          "x": 720,
+          "y": 470,
+          "w": 720,
+          "h": 380
+        }
+      },
+      {
+        "item": "viz_11",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 850,
+          "w": 1440,
+          "h": 300
+        }
+      }
+    ],
+    "globalInputs": [
+      "input_time",
+      "input_urg"
+    ]
+  },
+  "defaults": {
+    "dataSources": {
+      "ds.search": {
+        "options": {
+          "queryParameters": {}
+        }
+      }
+    }
+  }
+}
+]]></definition>
+  <meta type="hiddenElements"><![CDATA[{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}]]></meta>
+</dashboard>
